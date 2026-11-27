@@ -39,3 +39,5 @@ MCP配置片段在工作目录 mcp-config.json，按客户端要求自行配置�
 Local 1.2.0-local.4: ordinary plans use raw DWG values; `expected_insunits` is optional. INSUNITS is auxiliary metadata for Agent interpretation/precision/plotting, not an ordinary raw-write prerequisite. The legacy `metres` mode remains compatible. See [units and typography](DRAWING-UNITS-AND-TYPOGRAPHY.zh-CN.md).
 
 后续修改优先复用现有受控工作图。尺寸及界线冒头、斜短划和字高按 [默认尺寸样式与工作图续作](DEFAULT-ANNOTATION-AND-SESSION.zh-CN.md) 执行。
+
+若底座尚无适用接口，并且任务可以在已关闭的 DWG 副本上完成，可考虑候选版的 [Core Console 自主 AutoLISP 路径](LISP-JOB.zh-CN.md)。

@@ -362,6 +362,9 @@ def companion_skill_guidance():
     }
 
 def main():
+    if sys.argv[1:2] in (['run-lisp'], ['lisp-status']):
+        import lisp_job
+        return lisp_job.main(sys.argv[1:], r'C:\Program Files\Autodesk\AutoCAD 2026')
     p=argparse.ArgumentParser(description='CAD foundation first release; all drawings are owned copies')
     p.add_argument('action',choices=['install','start','start-review','startup-status','doctor','layers','read','query','query-batch','apply','save','stop','status','mcp','view','plot-style','plot-batch','sign-tool'])
     p.add_argument('--workspace',type=Path);p.add_argument('--cad',default=r'C:\Program Files\Autodesk\AutoCAD 2026')
