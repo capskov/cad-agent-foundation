@@ -1,5 +1,7 @@
 # CAD Agent Foundation — AutoCAD MCP & CLI for AI Agents
 
+In the development candidate, `foundation.cmd first-run` creates and reopens a sample DWG without touching project drawings. Optional `pdf-compare` outputs a plot overlay and per-location text differences. [First run and plot review](docs/FIRST-RUN-AND-PLOT-REVIEW.zh-CN.md).
+
 [v1.2.0-beta.3.30 runtime preview](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.30) · [Scope and release notes](docs/BETA330-CLOSEOUT.zh-CN.md). Earlier releases below are historical.
 
 Current field release: **1.2.0-beta.3.18** adds local CTB controls, transient window PDF output and field reliability fixes. [Validation and limits](docs/RELEASE-v1.2.0-beta.3.18.md). Earlier milestones below remain historical.

@@ -28,6 +28,8 @@ def main():
     shutil.copy2(ROOT/'client/plot_style.py',output/'client/plot_style.py')
     shutil.copy2(ROOT/'client/plot_batch.py',output/'client/plot_batch.py')
     shutil.copy2(ROOT/'client/lisp_job.py',output/'client/lisp_job.py')
+    for name in ('first_run.py','pdf_compare.py'):
+        shutil.copy2(ROOT/'client'/name,output/'client'/name)
     shutil.copy2(ROOT/'client/tool_signing.py',output/'client/tool_signing.py')
     shutil.copy2(ROOT/'scripts/sign-foundation-artifacts.ps1',output/'support/sign-foundation-artifacts.ps1')
     (output/'docs').mkdir()

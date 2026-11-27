@@ -362,6 +362,12 @@ def companion_skill_guidance():
     }
 
 def main():
+    if sys.argv[1:2] == ['first-run']:
+        import first_run
+        return first_run.main(sys.argv[2:], r'C:\Program Files\Autodesk\AutoCAD 2026')
+    if sys.argv[1:2] == ['pdf-compare']:
+        import pdf_compare
+        return pdf_compare.main(sys.argv[2:])
     if sys.argv[1:2] in (['run-lisp'], ['lisp-status']):
         import lisp_job
         return lisp_job.main(sys.argv[1:], r'C:\Program Files\Autodesk\AutoCAD 2026')
