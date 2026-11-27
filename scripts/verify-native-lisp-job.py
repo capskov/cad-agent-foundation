@@ -46,6 +46,9 @@ def case(name, code, status, expected="LINE=1", extra=(), source=seed):
 
 good, command = case("success", line + '\n; 中文 CP936 注释\n(princ "成功")', "verified")
 assert good["disk"]["counts"]["LINE"] == 1
+large_code = '(setq jx:test "含中文;括号()")\n' + '(setq jx:counter 1)\n' * 2400 + line
+long_job, _ = case("long_script", large_code, "verified")
+assert len(large_code.encode("cp936")) > 33000 and long_job["disk"]["counts"]["LINE"] == 1
 bad, _ = case("error", error, "lisp_error")
 assert not bad["observed_in_memory_change"] and not bad["working_copy_disk_changed"]
 partial, _ = case("partial", line + error, "lisp_error")
@@ -54,7 +57,10 @@ saved, _ = case("partial_saved", line + '(command-s "_.QSAVE")' + error, "lisp_e
 assert saved["observed_in_memory_change"] and saved["working_copy_disk_changed"]
 case("timeout", "(while T (setq fj:spin 1))", "execution_timeout", extra=("--timeout", "2"))
 case("source_mismatch", line, "source_identity_mismatch", extra=("--source-sha256", "0" * 64))
-case("readback_mismatch", line, "readback_mismatch", expected="LINE=2")
+wrong, _ = case("readback_mismatch", line, "readback_mismatch", expected="LINE=2")
+assert wrong["readback_mismatch"] == {
+    "saved_snapshot_matches": True, "expected_count_differences": {"LINE": {"expected": 2, "actual": 1}},
+}
 receipt_path = work / "lisp-jobs" / "success" / "receipt.json"
 receipt_hash = digest(receipt_path)
 replay = subprocess.run(command, capture_output=True, check=False)

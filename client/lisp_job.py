@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import locale
 from pathlib import Path
 import re
 import shutil
@@ -21,7 +22,7 @@ def lisp_string(value):
 
 
 def inline_forms(source):
-    """Remove line comments and collapse line endings for a single SCR command."""
+    """Normalize reviewed source so it can be read as Lisp data."""
     source = source.replace("\r\n", "\n").replace("\r", "\n")
     output = []
     in_string = escaped = comment = False
@@ -59,6 +60,32 @@ def inline_forms(source):
     if depth:
         raise ValueError("Unclosed parenthesis in AutoLISP")
     return "".join(output)
+
+
+def decoded_console(raw):
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16", errors="replace")
+    probe = raw[:256]
+    if probe[1::2].count(0) >= 4:
+        return raw.decode("utf-16-le", errors="replace")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode(locale.getencoding(), errors="replace")
+
+
+def staged_program(job, forms):
+    """Keep the SCR line short; pass the reviewed code as a separate data file."""
+    path = job / "program.txt"
+    # Read short lines and concatenate without adding bytes so quoted strings survive.
+    program = "(progn " + forms + ")"
+    lines = [program[i:i + 512] for i in range(0, len(program), 512)]
+    path.write_bytes(("\r\n".join(lines) + "\r\n").encode("cp936"))
+    return (
+        f"(setq fj:source (open {lisp_string(path.as_posix())} \"r\") fj:code \"\")"
+        '(while (setq fj:line (read-line fj:source)) (setq fj:code (strcat fj:code fj:line)))'
+        '(close fj:source)(eval (read fj:code))'
+    )
 
 
 def cad_script(drawing, marker, checks, forms=None):
@@ -107,10 +134,8 @@ def run_console(exe, drawing, job, name, script, marker, timeout, readonly=False
             timed_out = True
             process.kill()
             process.wait()
-    # Console text can mix narrow and wide output. Events use ASCII only.
-    raw = log.read_bytes().replace(b"\x00", b"")
     events = {}
-    for line in raw.decode("cp936", errors="replace").splitlines():
+    for line in decoded_console(log.read_bytes()).splitlines():
         if line.startswith(marker + " "):
             event, _, value = line[len(marker) + 1:].partition(" ")
             events[event] = value.strip()
@@ -192,7 +217,8 @@ def execute(args):
             receipt["status"] = "source_identity_mismatch"
             return receipt
         result = run_console(exe, drawing, job, "execute",
-                             cad_script(drawing, marker, checks, forms), marker, args.timeout)
+                             cad_script(drawing, marker, checks, staged_program(job, forms)),
+                             marker, args.timeout)
         receipt["execution"] = result
         events = result["events"]
         for phase in ("before", "after"):
@@ -218,6 +244,14 @@ def execute(args):
                 after = receipt["after"]
                 matched = disk["entity_count"] == after["entity_count"] and disk["counts"] == after["counts"]
                 receipt["status"] = "verified" if matched and disk["counts"] == checks else "readback_mismatch"
+                if receipt["status"] == "readback_mismatch":
+                    receipt["readback_mismatch"] = {
+                        "saved_snapshot_matches": matched,
+                        "expected_count_differences": {
+                            kind: {"expected": value, "actual": disk["counts"][kind]}
+                            for kind, value in checks.items() if disk["counts"][kind] != value
+                        },
+                    }
             else:
                 receipt["status"] = "readback_unconfirmed"
     except Exception as error:
@@ -235,6 +269,12 @@ def execute(args):
             receipt.update(status="disk_identity_unconfirmed", disk_error=str(error))
         if receipt["status"] == "verified":
             receipt["output"] = str(drawing)
+        receipt["next_action"] = {
+            "verified": "continue_with_verified_output",
+            "readback_mismatch": "saved_copy_exists_review_disk_readback_before_retry",
+            "source_identity_mismatch": "confirm_source_identity_before_starting",
+            "drawing_identity_mismatch": "confirm_opened_drawing_identity",
+        }.get(receipt["status"], "inspect_original_receipt_and_disk_before_retry")
         persist()
     return receipt
 
