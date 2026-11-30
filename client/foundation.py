@@ -9,6 +9,9 @@ import shutil, sqlite3, subprocess, sys, time, uuid
 for stream in (sys.stdout,sys.stderr):
     if hasattr(stream,'reconfigure'):stream.reconfigure(encoding='utf-8')
 
+# A manifest-bearing runtime must remain unchanged after helper imports.
+sys.dont_write_bytecode = True
+
 HOME=Path(__file__).resolve().parent.parent
 support=HOME/'support/readonly-entry.py'
 if not support.exists(): support=HOME/'scripts/readonly-entry.py'

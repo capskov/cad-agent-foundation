@@ -93,14 +93,17 @@ def main():
         put(output/'SIGNING.json',json.dumps(signing,ensure_ascii=False,indent=2)+'\n')
     plugin=output/'plugin/Bimwright.Dwg.Plugin.Acad26.dll'
     info=json.loads(subprocess.check_output(['dotnet',str(ROOT/'tools/assembly-info/bin/Release/net8.0/assembly-info.dll'),str(plugin)],text=True,encoding='utf-8'))
-    files={f.relative_to(output).as_posix():sha(f) for f in sorted(output.rglob('*')) if f.is_file()}
+    payload = [f for f in sorted(output.rglob('*'))
+               if f.is_file() and '__pycache__' not in f.relative_to(output).parts
+               and f.suffix.lower() not in {'.pyc', '.pyo'}]
+    files = {f.relative_to(output).as_posix(): sha(f) for f in payload}
     bundle=hashlib.sha256(json.dumps({k:v for k,v in files.items() if k.startswith('plugin/')},sort_keys=True,separators=(',',':')).encode()).hexdigest().upper()
     manifest={'schema':'foundation-release-manifest-v1','version':a.version,'acceptance':'candidate-native-acceptance-pending','plugin_sha256':sha(plugin),'plugin_bundle_sha256':bundle,'plugin_mvid':info['mvid'],'files':files,'signing':signing,'limits':['recorded AutoCAD2026/.NET8 host only','2D WCS bounded writes; 3D WCS geometry reads where supported; raw drawing values; optional INSUNITS check; legacy metres mode retained','bounded operations; no arbitrary code','unknown writes never replayed','owned working copies only','dependency notices in licenses/']}
     put(output/'manifest.json',json.dumps(manifest,indent=2)+'\n')
-    archive=output.with_suffix('.zip')
+    archive=output.with_name(output.name+'.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(output.rglob('*')):
-            if f.is_file():z.write(f,'cad-agent-foundation-'+a.version+'/'+f.relative_to(output).as_posix())
+        for f in [*payload, output/'manifest.json']:
+            z.write(f,'cad-agent-foundation-'+a.version+'/'+f.relative_to(output).as_posix())
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None and len(z.namelist())==len(files)+1
         for name,digest in files.items():assert hashlib.sha256(z.read('cad-agent-foundation-'+a.version+'/'+name)).hexdigest().upper()==digest
