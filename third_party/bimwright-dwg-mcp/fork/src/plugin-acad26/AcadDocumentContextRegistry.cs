@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -25,6 +27,14 @@ namespace Bimwright.Dwg.Plugin
         private readonly Dictionary<Document, DocumentSession> _sessions =
             new Dictionary<Document, DocumentSession>(ReferenceEqualityComparer.Instance);
         private bool _disposed;
+        private const string BoundCaption = "（智能底座已绑定）";
+        private long _nextCaptionCheck;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr window, StringBuilder text, int capacity);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool SetWindowText(IntPtr window, string text);
 
         public AcadDocumentContextRegistry()
         {
@@ -37,6 +47,7 @@ namespace Bimwright.Dwg.Plugin
                     throw new AcadDocumentContextException(AcadDocumentContextError.DocumentManagerUnavailable);
 
                 _documents.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+                Autodesk.AutoCAD.ApplicationServices.Application.Idle += OnCaptionIdle;
             }
             catch (AcadDocumentContextException)
             {
@@ -60,7 +71,7 @@ namespace Bimwright.Dwg.Plugin
             Document document;
             try
             {
-                // Deliberately the only MdiActiveDocument access in this type.
+                // Only explicit binding follows the current document for execution.
                 document = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             }
             catch
@@ -103,6 +114,7 @@ namespace Bimwright.Dwg.Plugin
                     _sessions.Add(document, session);
                 session.ContextIds.Add(contextId);
                 _bindings.Add(contextId, entry);
+                _nextCaptionCheck = 0;
 
                 return new AcadDocumentContextBinding(contextId, targetJson);
             }
@@ -201,6 +213,68 @@ namespace Bimwright.Dwg.Plugin
             }
         }
 
+        private void OnCaptionIdle(object sender, EventArgs args)
+        {
+            long now = Environment.TickCount64;
+            if (now < _nextCaptionCheck)
+                return;
+            _nextCaptionCheck = now + 750;
+
+            bool bound = false;
+            try
+            {
+                Document active = _documents.MdiActiveDocument;
+                string contextId = null;
+                string targetJson = null;
+                lock (_gate)
+                {
+                    if (!_disposed && active != null && _sessions.TryGetValue(active, out var session)
+                        && !session.Invalidated)
+                    {
+                        foreach (string id in session.ContextIds)
+                        {
+                            if (_bindings.TryGetValue(id, out var entry) && !entry.Invalidated)
+                            {
+                                contextId = entry.ContextId;
+                                targetJson = entry.TargetJson;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (contextId != null)
+                {
+                    VerifyExact(contextId, targetJson);
+                    bound = true;
+                }
+            }
+            catch (AcadDocumentContextException)
+            {
+                // A stale context cannot be shown as bound.
+            }
+            UpdateCaption(bound);
+        }
+
+        private static void UpdateCaption(bool bound)
+        {
+            try
+            {
+                IntPtr window = Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle;
+                var buffer = new StringBuilder(4096);
+                if (window == IntPtr.Zero || GetWindowText(window, buffer, buffer.Capacity) <= 0)
+                    return;
+                string title = buffer.ToString();
+                bool marked = title.EndsWith(BoundCaption, StringComparison.Ordinal);
+                if (marked != bound)
+                    SetWindowText(window, bound ? title + BoundCaption : title[..^BoundCaption.Length]);
+            }
+            catch (Exception e)
+            {
+                // Core Console and closing windows may have no usable caption.
+                Debug.WriteLine(e.Message);
+            }
+        }
+
         public void Dispose()
         {
             EnsureMainThread();
@@ -217,6 +291,8 @@ namespace Bimwright.Dwg.Plugin
             try
             {
                 _documents.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                Autodesk.AutoCAD.ApplicationServices.Application.Idle -= OnCaptionIdle;
+                UpdateCaption(false);
             }
             catch
             {
