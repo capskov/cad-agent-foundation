@@ -331,6 +331,8 @@ namespace Bimwright.Dwg.Plugin
                             CopyPaperFrame(db,tx,step,map,created);break;
                         case "set_paper_text":
                             SetPaperText(db,tx,step,map);break;
+                        case "create_paper_viewport":
+                            refs[id]=CreatePaperViewport(db,tx,step,map,created,layoutsBefore);break;
                         case "set_paper_viewport":
                             SetPaperViewport(db,tx,step,map);break;
                         case "set_xref_path":

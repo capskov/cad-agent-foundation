@@ -2,11 +2,11 @@
 
 候选版可用 `foundation.cmd first-run` 一条命令生成并验证样图。出图后可选用 `pdf-compare` 对照叠图和文字差异。[第一次跑通与出图复查](docs/FIRST-RUN-AND-PLOT-REVIEW.zh-CN.md)。
 
-[v1.2.0-beta.3.30 运行预览](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.30) · [本版范围与说明](docs/BETA330-CLOSEOUT.zh-CN.md)。下方为历史版本。
+[v1.2.0-beta.3.33 运行预览](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.33) · [本版范围与说明](docs/BETA333-CLOSEOUT.zh-CN.md)。下方为历史版本。
 
-当前实战版本：**1.2.0-beta.3.18**，新增本地CTB配置、原生窗口PDF及实战可靠性修复。[验收范围与限制](docs/RELEASE-v1.2.0-beta.3.18.md)。下方旧版本记录保留为历史。
+早期实战版本：**1.2.0-beta.3.18**，新增本地CTB配置、原生窗口PDF及实战可靠性修复。[验收范围与限制](docs/RELEASE-v1.2.0-beta.3.18.md)。下方旧版本记录保留为历史。
 
-**当前公开运行预览 v1.2.0-beta.3。** 包含代理几何/文字读取、受控放缩平移与截图、光栅路径修复、拒绝分类与常宽事实修正。复用已实测二进制；[范围、已知截图限制及升级方法](docs/RELEASE-v1.2.0-beta.3.md)。
+**早期公开运行预览 v1.2.0-beta.3。** 包含代理几何/文字读取、受控放缩平移与截图、光栅路径修复、拒绝分类与常宽事实修正。复用已实测二进制；[范围、已知截图限制及升级方法](docs/RELEASE-v1.2.0-beta.3.md)。
 
 **可选道路判读技能：** [Agentic Map Tracing](https://github.com/capskov/agentic-map-tracing) v0.1.0-beta.1。Agent负责道路判断，底座负责CAD执行，分别安装，不作为基础操作的强制依赖。
 

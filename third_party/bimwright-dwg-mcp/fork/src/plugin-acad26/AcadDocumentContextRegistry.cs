@@ -27,7 +27,6 @@ namespace Bimwright.Dwg.Plugin
         private readonly Dictionary<Document, DocumentSession> _sessions =
             new Dictionary<Document, DocumentSession>(ReferenceEqualityComparer.Instance);
         private bool _disposed;
-        private const string BoundCaption = "（智能底座已绑定）";
         private long _nextCaptionCheck;
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -264,9 +263,9 @@ namespace Bimwright.Dwg.Plugin
                 if (window == IntPtr.Zero || GetWindowText(window, buffer, buffer.Capacity) <= 0)
                     return;
                 string title = buffer.ToString();
-                bool marked = title.EndsWith(BoundCaption, StringComparison.Ordinal);
-                if (marked != bound)
-                    SetWindowText(window, bound ? title + BoundCaption : title[..^BoundCaption.Length]);
+                string next = AcadBindingCaption.Apply(title, bound);
+                if (!string.Equals(title, next, StringComparison.Ordinal))
+                    SetWindowText(window, next);
             }
             catch (Exception e)
             {

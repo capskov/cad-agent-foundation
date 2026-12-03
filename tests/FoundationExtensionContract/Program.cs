@@ -414,3 +414,51 @@ movedPaperTextSymbols["paper_texts"]["A"]["text"]="altered";
 Check(!FoundationDrawingPlan.VerifySymbols(movedPaperTextReceipt,new JArray(paperMoveStep)),
  "paper text movement rejects an unrequested label change");
 Console.WriteLine($"Including bounded paper movement: {passed} passed");
+
+var createViewportStep=new JObject
+{
+ ["id"]="newViewport", ["op"]="create_paper_viewport", ["paper_layout"]="Paper",
+ ["expected_layout_sha256"]=FoundationDrawingPlan.Hash(paperLayout),
+ ["layer"]="NPLT", ["center_paper"]=new JArray(160,100),
+ ["width_paper"]=80.0, ["height_paper"]=60.0,
+ ["view_center"]=new JArray(1120000,420000), ["view_height"]=30000.0, ["locked"]=false
+};
+Check(Valid(createViewportStep),"viewport creation requires explicit bounded paper/view geometry");
+foreach(string field in new[]{"paper_layout","expected_layout_sha256","layer","center_paper","width_paper","height_paper","view_center","view_height","locked"})
+{
+ var bad=(JObject)createViewportStep.DeepClone();bad.Remove(field);
+ Check(!Valid(bad),"viewport creation cannot omit "+field);
+}
+var degenerate=(JObject)createViewportStep.DeepClone();degenerate["height_paper"]=0;
+Check(!Valid(degenerate),"viewport creation rejects degenerate paper dimensions");
+var viewportRow=new JObject{
+ ["handle"]="B",["owner_handle"]="77",["type"]="Viewport",["layout_name"]="Paper",["layer"]="NPLT",
+ ["center_paper"]=new JArray(160.0,100.0,0.0),["width_paper"]=80.0,["height_paper"]=60.0,
+ ["view_center"]=new JArray(1120000.0,420000.0),["view_height"]=30000.0,["custom_scale"]=0.002,
+ ["view_direction"]=new JArray(0.0,0.0,1.0),["view_target"]=new JArray(0.0,0.0,0.0),
+ ["non_rect_clip"]=false,["perspective"]=false,["twist_angle"]=0.0,
+ ["locked"]=false,["on"]=true,["visible"]=true
+};
+var createdVpSymbol=(JObject)paperTextSymbols.DeepClone();
+createdVpSymbol["paper_viewports"]=new JObject{["A"]=viewportOld.DeepClone()};
+var resultVpSymbol=(JObject)createdVpSymbol.DeepClone();
+resultVpSymbol["paper_viewports"]["B"]=viewportRow;
+var vpReceipt=new JObject{
+ ["symbols_before"]=createdVpSymbol,["symbols_after"]=resultVpSymbol,
+ ["objects"]=new JObject{["newViewport"]=new JObject{["entity"]="B"}},
+ ["after"]=new JObject{["B"]=viewportRow.DeepClone()},
+ ["all_layers_after"]=new JObject{["NPLT"]=new JObject{["is_plottable"]=false,["is_locked"]=false,["is_frozen"]=false,["is_off"]=false}},
+ ["layouts_before"]=new JObject{["Paper"]=paperLayout.DeepClone()}
+};
+Check(FoundationDrawingPlan.VerifySymbols(vpReceipt,new JArray(createViewportStep)),
+ "viewport verification requires newly added, exact top-view rectangle and preserves existing viewports");
+foreach(var bad in new (string key,JToken val)[]{("layout_name","Model"),("custom_scale",.2),("width_paper",1),("non_rect_clip",true),("perspective",true),("locked",true),("on",false),("owner_handle","B0"),("view_center",new JArray(1,2))})
+{
+ var altered=(JObject)vpReceipt.DeepClone();altered["symbols_after"]["paper_viewports"]["B"][bad.key]=bad.val;
+ Check(!FoundationDrawingPlan.VerifySymbols(altered,new JArray(createViewportStep)),"viewport fails altered "+bad.key);
+}
+var changedNeighbor=(JObject)vpReceipt.DeepClone();changedNeighbor["symbols_after"]["paper_viewports"]["A"]["locked"]=false;
+Check(!FoundationDrawingPlan.VerifySymbols(changedNeighbor,new JArray(createViewportStep)),"viewport creation cannot change existing viewports");
+var plotting=(JObject)vpReceipt.DeepClone();plotting["all_layers_after"]["NPLT"]["is_plottable"]=true;
+Check(!FoundationDrawingPlan.VerifySymbols(plotting,new JArray(createViewportStep)),"viewport readback fails a plottable viewport border");
+Console.WriteLine($"Including guarded viewport creation: {passed} passed");

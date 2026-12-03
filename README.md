@@ -2,11 +2,11 @@
 
 In the development candidate, `foundation.cmd first-run` creates and reopens a sample DWG without touching project drawings. Optional `pdf-compare` outputs a plot overlay and per-location text differences. [First run and plot review](docs/FIRST-RUN-AND-PLOT-REVIEW.zh-CN.md).
 
-[v1.2.0-beta.3.30 runtime preview](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.30) · [Scope and release notes](docs/BETA330-CLOSEOUT.zh-CN.md). Earlier releases below are historical.
+[v1.2.0-beta.3.33 runtime preview](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.33) · [Scope and release notes](docs/BETA333-CLOSEOUT.zh-CN.md). Earlier releases below are historical.
 
-Current field release: **1.2.0-beta.3.18** adds local CTB controls, transient window PDF output and field reliability fixes. [Validation and limits](docs/RELEASE-v1.2.0-beta.3.18.md). Earlier milestones below remain historical.
+Earlier field release: **1.2.0-beta.3.18** adds local CTB controls, transient window PDF output and field reliability fixes. [Validation and limits](docs/RELEASE-v1.2.0-beta.3.18.md). Earlier milestones below remain historical.
 
-**Public runtime preview v1.2.0-beta.3.** Proxy/compound geometry and text reads, bounded native views/captures, raster-path repair, rejection classification and polyline-width fixes. Reuses the accepted beta.3 binaries; [scope, known capture limitations and upgrade notes](docs/RELEASE-v1.2.0-beta.3.md).
+**Earlier runtime preview v1.2.0-beta.3.** Proxy/compound geometry and text reads, bounded native views/captures, raster-path repair, rejection classification and polyline-width fixes. Reuses the accepted beta.3 binaries; [scope, known capture limitations and upgrade notes](docs/RELEASE-v1.2.0-beta.3.md).
 
 **Optional road interpretation:** [Agentic Map Tracing](https://github.com/capskov/agentic-map-tracing) v0.1.0-beta.1. The Agent reasons about boundaries; Foundation supplies CAD execution. Install separately.
 
@@ -23,7 +23,7 @@ Local unit closeout: `1.2.0-local.4` carries prior bounded primitives, makes INS
 While CAD integrations connect AI to drawing commands and data, Foundation focuses on the **agent workflow around each operation**: knowing what was requested, what actually happened, and whether the next step is safe.
 
 
-**Public runtime preview v1.2.0-beta.3.** [Release and upgrade notes](docs/RELEASE-v1.2.0-beta.3.md). Source, documentation and a manifest-bearing Windows runtime ZIP are provided in this preview. [Build prerequisites and limits](docs/BUILD.md). The accepted local runtime v1.0.0-local is a separate baseline. Companion Skill previews are published independently: callout v0.3.0-rc.1 and distress v0.1.0-rc.1.
+**Earlier runtime preview v1.2.0-beta.3.** [Release and upgrade notes](docs/RELEASE-v1.2.0-beta.3.md). Source, documentation and a manifest-bearing Windows runtime ZIP are provided in this preview. [Build prerequisites and limits](docs/BUILD.md). The accepted local runtime v1.0.0-local is a separate baseline. Companion Skill previews are published independently: callout v0.3.0-rc.1 and distress v0.1.0-rc.1.
 
 [简体中文](README.zh-CN.md) · [Quick start](docs/QUICKSTART.md) · [Capabilities](docs/CAPABILITIES.md) · [Compatibility](docs/COMPATIBILITY.md)
 

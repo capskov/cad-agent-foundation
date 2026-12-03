@@ -74,18 +74,21 @@ def decoded_console(raw):
         return raw.decode(locale.getencoding(), errors="replace")
 
 
-def staged_program(job, forms):
-    """Keep the SCR line short; pass the reviewed code as a separate data file."""
-    path = job / "program.txt"
-    # Read short lines and concatenate without adding bytes so quoted strings survive.
-    program = "(progn " + forms + ")"
-    lines = [program[i:i + 512] for i in range(0, len(program), 512)]
+def staged_script(path, script):
+    """Stage the entire generated job, keeping Core Console's SCR line short."""
+    # Split on CP936 character boundaries and rejoin exactly, including whitespace
+    # inside Lisp strings. The generated program itself is a single Lisp form.
+    body = script.removesuffix("\r\n")
+    lines = [body[i:i + 512] for i in range(0, len(body), 512)]
     path.write_bytes(("\r\n".join(lines) + "\r\n").encode("cp936"))
-    return (
-        f"(setq fj:source (open {lisp_string(path.as_posix())} \"r\") fj:code \"\")"
+    bootstrap = (
+        f"(progn (setq fj:source (open {lisp_string(path.as_posix())} \"r\") fj:code \"\")"
         '(while (setq fj:line (read-line fj:source)) (setq fj:code (strcat fj:code fj:line)))'
-        '(close fj:source)(eval (read fj:code))'
-    )
+        '(close fj:source)(eval (read fj:code))(princ))\r\n'
+    ).encode("cp936")
+    if len(bootstrap) > 1024:
+        raise ValueError("Core Console staging path makes the bootstrap exceed 1024 bytes")
+    return bootstrap
 
 
 def cad_script(drawing, marker, checks, forms=None):
@@ -118,7 +121,7 @@ def cad_script(drawing, marker, checks, forms=None):
 def run_console(exe, drawing, job, name, script, marker, timeout, readonly=False):
     scr = job / (name + ".scr")
     log = job / (name + ".log")
-    scr.write_bytes(script.encode("cp936"))
+    scr.write_bytes(staged_script(job / (name + ".program.txt"), script))
     command = [str(exe), "/i", str(drawing), "/s", str(scr)]
     if readonly:
         command.append("/readonly")
@@ -217,7 +220,7 @@ def execute(args):
             receipt["status"] = "source_identity_mismatch"
             return receipt
         result = run_console(exe, drawing, job, "execute",
-                             cad_script(drawing, marker, checks, staged_program(job, forms)),
+                             cad_script(drawing, marker, checks, f"(progn {forms})"),
                              marker, args.timeout)
         receipt["execution"] = result
         events = result["events"]

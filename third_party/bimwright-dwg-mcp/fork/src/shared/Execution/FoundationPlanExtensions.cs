@@ -8,7 +8,7 @@ namespace Bimwright.Dwg.Shared.Execution
 {
  public static partial class FoundationDrawingPlan
  {
-  public static readonly string[] Operations=new[]{"layer","line","circle","polyline","text","mtext","callout","hatch","set_text","set_polyline","set_callout","set_callout_format","move","rotate","scale","copy","archive","save","text_style","set_text_style_font","dimension_style","set_layer","linear_dimension","aligned_dimension","radial_dimension","diameter_dimension"}.Concat(Phase2Operations).Concat(PrintOperations).Concat(CurveOperations).Concat(BlockOperations).Concat(new[]{"export_dxf","save_copy","angular_dimension","set_xref_path","set_paper_viewport","set_paper_text","copy_paper_frame","wipeout_rectangle"}).ToArray();
+  public static readonly string[] Operations=new[]{"layer","line","circle","polyline","text","mtext","callout","hatch","set_text","set_polyline","set_callout","set_callout_format","move","rotate","scale","copy","archive","save","text_style","set_text_style_font","dimension_style","set_layer","linear_dimension","aligned_dimension","radial_dimension","diameter_dimension"}.Concat(Phase2Operations).Concat(PrintOperations).Concat(CurveOperations).Concat(BlockOperations).Concat(new[]{"export_dxf","save_copy","angular_dimension","set_xref_path","create_paper_viewport","set_paper_viewport","set_paper_text","copy_paper_frame","wipeout_rectangle"}).ToArray();
   public static void ValidateAttachment(JObject s)
   {if(s["attachment"]!=null&&!new[]{"TopLeft","TopCenter","TopRight","MiddleLeft","MiddleCenter","MiddleRight","BottomLeft","BottomCenter","BottomRight"}.Contains(Text(s,"attachment",32)))throw new ArgumentException("known MTEXT attachment required");}
   public static void KeysWithOptional(JObject s,string[] required,params string[] optional)
@@ -55,7 +55,7 @@ namespace Bimwright.Dwg.Shared.Execution
      var ids=new HashSet<string>();foreach(JObject t in ts){Keys(t,"handle","expected_sha256");Expected(t);if(!ids.Add(t.Value<string>("handle")))throw new ArgumentException("duplicate target");}
      if(op=="copy")Point(s["delta"]);else{Point(s["base"]);if(op=="scale"){Positive(s,"factor");if(Number(s["factor"])<1e-6||Number(s["factor"])>1e6)throw new ArgumentException("scale factor outside 1e-6..1e6");}else Number(s["angle"]);}
      count+=ts.Count*(op=="copy"?2:1);break;
-    default:if(s.Value<string>("op")=="copy_paper_frame")count++;return ValidatePaperViewport(s)||ValidateXrefPath(s)||ValidateBlock(s,ref count)||ValidateAngular(s,ref count)||ValidateDxf(s,ref count)||ValidateSaveCopy(s,ref count)||ValidatePhase2(s,ref count)||ValidateCurve(s,ref count)||ValidatePrint(s);
+    default:if(s.Value<string>("op") is "copy_paper_frame" or "create_paper_viewport")count++;return ValidatePaperViewport(s)||ValidateXrefPath(s)||ValidateBlock(s,ref count)||ValidateAngular(s,ref count)||ValidateDxf(s,ref count)||ValidateSaveCopy(s,ref count)||ValidatePhase2(s,ref count)||ValidateCurve(s,ref count)||ValidatePrint(s);
    }
    return true;
   }
@@ -105,7 +105,7 @@ namespace Bimwright.Dwg.Shared.Execution
     foreach(var row in blocks.Properties())
      if(!Equivalent(FontGeometryNeutral(row.Value,fontStyles),FontGeometryNeutral(newBlocks[row.Name],fontStyles)))return false;
    }
-   return VerifyXrefPathChanges(old["xrefs"] as JObject,next["xrefs"] as JObject,steps)&&VerifyPaperViewportChanges(old["paper_viewports"] as JObject,next["paper_viewports"] as JObject,steps)&&VerifyPaperTextChanges(old["paper_texts"] as JObject,next["paper_texts"] as JObject,steps,receipt)&&VerifyPaperBlockChanges(old["paper_blocks"] as JObject,next["paper_blocks"] as JObject,steps,receipt);
+   return VerifyXrefPathChanges(old["xrefs"] as JObject,next["xrefs"] as JObject,steps)&&VerifyPaperViewportCreationChanges(old["paper_viewports"] as JObject,next["paper_viewports"] as JObject,steps,receipt)&&VerifyPaperTextChanges(old["paper_texts"] as JObject,next["paper_texts"] as JObject,steps,receipt)&&VerifyPaperBlockChanges(old["paper_blocks"] as JObject,next["paper_blocks"] as JObject,steps,receipt);
   }
   static JToken FontGeometryNeutral(JToken value,HashSet<string> names)
   {
@@ -155,6 +155,7 @@ namespace Bimwright.Dwg.Shared.Execution
    if(step.Value<string>("op")=="wipeout_rectangle"){handled=true;var e=receipt["after"]?[receipt["objects"]?[step.Value<string>("id")]?.Value<string>("entity")??""];if(e==null||e.Value<string>("type")!="Wipeout"||!EntityOptions((JObject)e,step)||e["wipeout_boundary"] is not JArray points||points.Count<4||points.Count>5)return false;var corners=new[]{new JArray(step["min"][0],step["min"][1]),new JArray(step["max"][0],step["min"][1]),new JArray(step["max"][0],step["max"][1]),new JArray(step["min"][0],step["max"][1])};return corners.All(c=>points.Any(p=>PointMatches(p,c)))&&points.All(p=>corners.Any(c=>PointMatches(p,c)));}
    if(step.Value<string>("op")=="copy_paper_frame"){handled=true;return receipt["after"]?[receipt["objects"]?[step.Value<string>("id")]?.Value<string>("entity")??""]?.Value<string>("layout_name")==step.Value<string>("layout");}
    if(step.Value<string>("op")=="set_paper_text"){handled=true;return receipt["objects"]?[step.Value<string>("id")]?.Value<string>("paper_text")==step.Value<string>("paper_handle");}
+   if(step.Value<string>("op")=="create_paper_viewport"){handled=true;string h=receipt["objects"]?[step.Value<string>("id")]?.Value<string>("entity");return !string.IsNullOrEmpty(h)&&VerifyCreatedViewport(receipt["symbols_after"]?["paper_viewports"]?[h] as JObject,step,receipt);}
    if(step.Value<string>("op")=="set_paper_viewport"){handled=true;return receipt["objects"]?[step.Value<string>("id")]?.Value<string>("viewport")==step.Value<string>("viewport_handle");}
    if(step.Value<string>("op")=="set_xref_path"){handled=true;var m=receipt["objects"]?[step.Value<string>("id")];return m?.Value<string>("xref")==step.Value<string>("name")&&m.Value<string>("file_sha256")==step.Value<string>("file_sha256");}
    if(BlockOperations.Contains(step.Value<string>("op")))return VerifyBlock(step,receipt,out handled);

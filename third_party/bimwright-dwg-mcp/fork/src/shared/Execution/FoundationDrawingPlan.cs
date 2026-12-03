@@ -223,7 +223,7 @@ namespace Bimwright.Dwg.Shared.Execution
             catch{return false;}
         }
         public static bool IsPaperCreation(JObject step) =>
-            step.Value<string>("op") == "copy_paper_frame" ||
+            step.Value<string>("op") is "copy_paper_frame" or "create_paper_viewport" ||
             step["paper_layout"] != null && step.Value<string>("op") is "line" or "circle" or "polyline" or "text" or "mtext";
 
         static void ValidateCreationPlacement(JObject step)
