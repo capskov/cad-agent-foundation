@@ -10,7 +10,7 @@ FORK=ROOT/'third_party/bimwright-dwg-mcp/fork'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest().upper()
 def put(p,text):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8',newline='\n')
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--version',default='1.1.0-rc.1');parser.add_argument('--output',type=Path);parser.add_argument('--signing-config',type=Path);a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--version',default='1.1.0-rc.1');parser.add_argument('--output',type=Path);parser.add_argument('--signing-config',type=Path);parser.add_argument('--acceptance',choices=('candidate-native-acceptance-pending','native-2026-scoped'),default='candidate-native-acceptance-pending');a=parser.parse_args()
     output=a.output or ROOT/'artifacts/packages'/datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')
     output=output.resolve();output.mkdir(parents=True,exist_ok=False)
     for label,target in [('server','net8.0'),('plugin','net8.0-windows')]:
@@ -98,7 +98,7 @@ def main():
                and f.suffix.lower() not in {'.pyc', '.pyo'}]
     files = {f.relative_to(output).as_posix(): sha(f) for f in payload}
     bundle=hashlib.sha256(json.dumps({k:v for k,v in files.items() if k.startswith('plugin/')},sort_keys=True,separators=(',',':')).encode()).hexdigest().upper()
-    manifest={'schema':'foundation-release-manifest-v1','version':a.version,'acceptance':'candidate-native-acceptance-pending','plugin_sha256':sha(plugin),'plugin_bundle_sha256':bundle,'plugin_mvid':info['mvid'],'files':files,'signing':signing,'limits':['recorded AutoCAD2026/.NET8 host only','2D WCS bounded writes; 3D WCS geometry reads where supported; raw drawing values; optional INSUNITS check; legacy metres mode retained','bounded operations; no arbitrary code','unknown writes never replayed','owned working copies only','dependency notices in licenses/']}
+    manifest={'schema':'foundation-release-manifest-v1','version':a.version,'acceptance':a.acceptance,'plugin_sha256':sha(plugin),'plugin_bundle_sha256':bundle,'plugin_mvid':info['mvid'],'files':files,'signing':signing,'limits':['recorded AutoCAD2026/.NET8 host only','2D WCS bounded writes; 3D WCS geometry reads where supported; raw drawing values; optional INSUNITS check; legacy metres mode retained','bounded operations; no arbitrary code','unknown writes never replayed','owned working copies only','dependency notices in licenses/']}
     put(output/'manifest.json',json.dumps(manifest,indent=2)+'\n')
     archive=output.with_name(output.name+'.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
