@@ -355,3 +355,110 @@ Check(FoundationDrawingPlan.SaveEntityEquivalent(glyphBefore,glyphAfter,fontWarn
 foreach(string key in new[]{"text","position","visible","actual_width"}){var bad=(JObject)glyphAfter.DeepClone();if(key=="text")bad[key]="";else if(key=="position")bad[key]=Point(9,9);else if(key=="visible")bad[key]=false;else bad[key]=0;Check(!FoundationDrawingPlan.SaveEntityEquivalent(glyphBefore,bad,fontWarningReceipt),"font warning cannot hide text loss or authored change "+key);}
 Check(!FoundationDrawingPlan.SaveEntityEquivalent(glyphBefore,glyphAfter,new JObject()),"no font substitution cannot relax text bounds");
 Console.WriteLine($"Including presentation warning severity: {passed} passed");
+
+var paperLayout = new JObject { ["model_type"] = false, ["handle"] = "77" };
+var paperTextStep = new JObject
+{
+ ["id"]="label", ["op"]="mtext", ["paper_layout"]="Paper",
+ ["expected_layout_sha256"]=FoundationDrawingPlan.Hash(paperLayout), ["text"]="N",
+ ["position"]=new JArray(8,9), ["height"]=7, ["rotation"]=0, ["width"]=18, ["layer"]="0", ["color"]=7
+};
+Check(Valid(paperTextStep),"paper text accepts explicit fresh layout identity");
+var noLayoutDigest=(JObject)paperTextStep.DeepClone();
+noLayoutDigest.Remove("expected_layout_sha256");
+Check(!Valid(noLayoutDigest),"paper text refuses omitted layout digest");
+var createdPaperText = new JObject
+{
+ ["type"]="MText", ["layout_name"]="Paper", ["text"]="N", ["location"]=Point(8,9),
+ ["text_height"]=7, ["rotation"]=0, ["width"]=18, ["layer"]="0", ["color_index"]=7, ["text_style"]="Standard"
+};
+var paperTextSymbols=new JObject
+{
+ ["text_styles"]=new JObject(), ["dimension_styles"]=new JObject(), ["paper_texts"]=new JObject()
+};
+var paperTextSymbolsAfter=(JObject)paperTextSymbols.DeepClone();
+paperTextSymbolsAfter["paper_texts"]["A"]=createdPaperText.DeepClone();
+var paperTextReceipt=new JObject
+{
+ ["symbols_before"]=paperTextSymbols, ["symbols_after"]=paperTextSymbolsAfter,
+ ["objects"]=new JObject { ["label"]=new JObject { ["entity"]="A" } },
+ ["after"]=new JObject { ["A"]=createdPaperText },
+ ["layouts_before"]=new JObject { ["Paper"]=paperLayout }
+};
+Check(FoundationDrawingPlan.VerifySymbols(paperTextReceipt,new JArray(paperTextStep)),
+ "paper symbol verification accepts the exact authorized text creation");
+paperTextSymbolsAfter["paper_texts"]["A"]["layout_name"]="Model";
+Check(!FoundationDrawingPlan.VerifySymbols(paperTextReceipt,new JArray(paperTextStep)),
+ "paper symbol verification refuses an incorrect destination");
+Console.WriteLine($"Including explicit paper creation: {passed} passed");
+
+var paperMoveStep=new JObject
+{
+ ["id"]="move-label", ["op"]="move", ["paper_layout"]="Paper",
+ ["expected_layout_sha256"]=FoundationDrawingPlan.Hash(paperLayout), ["delta"]=new JArray(0,20),
+ ["targets"]=new JArray(new JObject { ["handle"]="A", ["expected_sha256"]=FoundationDrawingPlan.Hash(createdPaperText) })
+};
+Check(Valid(paperMoveStep),"paper move requires the exact layout and can reuse a bounded translation");
+var originalPaperTextSymbols=(JObject)paperTextSymbols.DeepClone();
+originalPaperTextSymbols["paper_texts"]["A"]=createdPaperText.DeepClone();
+var movedPaperTextSymbols=(JObject)originalPaperTextSymbols.DeepClone();
+movedPaperTextSymbols["paper_texts"]["A"]["location"]["y"]=29;
+var movedPaperTextReceipt=new JObject
+{
+ ["symbols_before"]=originalPaperTextSymbols, ["symbols_after"]=movedPaperTextSymbols,
+ ["layouts_before"]=new JObject { ["Paper"]=paperLayout }
+};
+Check(FoundationDrawingPlan.VerifySymbols(movedPaperTextReceipt,new JArray(paperMoveStep)),
+ "paper text movement verifies the displacement within its layout");
+movedPaperTextSymbols["paper_texts"]["A"]["text"]="altered";
+Check(!FoundationDrawingPlan.VerifySymbols(movedPaperTextReceipt,new JArray(paperMoveStep)),
+ "paper text movement rejects an unrequested label change");
+Console.WriteLine($"Including bounded paper movement: {passed} passed");
+
+var createViewportStep=new JObject
+{
+ ["id"]="newViewport", ["op"]="create_paper_viewport", ["paper_layout"]="Paper",
+ ["expected_layout_sha256"]=FoundationDrawingPlan.Hash(paperLayout),
+ ["layer"]="NPLT", ["center_paper"]=new JArray(160,100),
+ ["width_paper"]=80.0, ["height_paper"]=60.0,
+ ["view_center"]=new JArray(1120000,420000), ["view_height"]=30000.0, ["locked"]=false
+};
+Check(Valid(createViewportStep),"viewport creation requires explicit bounded paper/view geometry");
+foreach(string field in new[]{"paper_layout","expected_layout_sha256","layer","center_paper","width_paper","height_paper","view_center","view_height","locked"})
+{
+ var bad=(JObject)createViewportStep.DeepClone();bad.Remove(field);
+ Check(!Valid(bad),"viewport creation cannot omit "+field);
+}
+var degenerate=(JObject)createViewportStep.DeepClone();degenerate["height_paper"]=0;
+Check(!Valid(degenerate),"viewport creation rejects degenerate paper dimensions");
+var viewportRow=new JObject{
+ ["handle"]="B",["owner_handle"]="77",["type"]="Viewport",["layout_name"]="Paper",["layer"]="NPLT",
+ ["center_paper"]=new JArray(160.0,100.0,0.0),["width_paper"]=80.0,["height_paper"]=60.0,
+ ["view_center"]=new JArray(1120000.0,420000.0),["view_height"]=30000.0,["custom_scale"]=0.002,
+ ["view_direction"]=new JArray(0.0,0.0,1.0),["view_target"]=new JArray(0.0,0.0,0.0),
+ ["non_rect_clip"]=false,["perspective"]=false,["twist_angle"]=0.0,
+ ["locked"]=false,["on"]=true,["visible"]=true
+};
+var createdVpSymbol=(JObject)paperTextSymbols.DeepClone();
+createdVpSymbol["paper_viewports"]=new JObject{["A"]=viewportOld.DeepClone()};
+var resultVpSymbol=(JObject)createdVpSymbol.DeepClone();
+resultVpSymbol["paper_viewports"]["B"]=viewportRow;
+var vpReceipt=new JObject{
+ ["symbols_before"]=createdVpSymbol,["symbols_after"]=resultVpSymbol,
+ ["objects"]=new JObject{["newViewport"]=new JObject{["entity"]="B"}},
+ ["after"]=new JObject{["B"]=viewportRow.DeepClone()},
+ ["all_layers_after"]=new JObject{["NPLT"]=new JObject{["is_plottable"]=false,["is_locked"]=false,["is_frozen"]=false,["is_off"]=false}},
+ ["layouts_before"]=new JObject{["Paper"]=paperLayout.DeepClone()}
+};
+Check(FoundationDrawingPlan.VerifySymbols(vpReceipt,new JArray(createViewportStep)),
+ "viewport verification requires newly added, exact top-view rectangle and preserves existing viewports");
+foreach(var bad in new (string key,JToken val)[]{("layout_name","Model"),("custom_scale",.2),("width_paper",1),("non_rect_clip",true),("perspective",true),("locked",true),("on",false),("owner_handle","B0"),("view_center",new JArray(1,2))})
+{
+ var altered=(JObject)vpReceipt.DeepClone();altered["symbols_after"]["paper_viewports"]["B"][bad.key]=bad.val;
+ Check(!FoundationDrawingPlan.VerifySymbols(altered,new JArray(createViewportStep)),"viewport fails altered "+bad.key);
+}
+var changedNeighbor=(JObject)vpReceipt.DeepClone();changedNeighbor["symbols_after"]["paper_viewports"]["A"]["locked"]=false;
+Check(!FoundationDrawingPlan.VerifySymbols(changedNeighbor,new JArray(createViewportStep)),"viewport creation cannot change existing viewports");
+var plotting=(JObject)vpReceipt.DeepClone();plotting["all_layers_after"]["NPLT"]["is_plottable"]=true;
+Check(!FoundationDrawingPlan.VerifySymbols(plotting,new JArray(createViewportStep)),"viewport readback fails a plottable viewport border");
+Console.WriteLine($"Including guarded viewport creation: {passed} passed");

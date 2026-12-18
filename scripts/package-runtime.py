@@ -10,7 +10,7 @@ FORK=ROOT/'third_party/bimwright-dwg-mcp/fork'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest().upper()
 def put(p,text):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8',newline='\n')
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--version',default='1.1.0-rc.1');parser.add_argument('--output',type=Path);parser.add_argument('--signing-config',type=Path);a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--version',default='1.1.0-rc.1');parser.add_argument('--output',type=Path);parser.add_argument('--signing-config',type=Path);parser.add_argument('--acceptance',choices=('candidate-native-acceptance-pending','native-2026-scoped'),default='candidate-native-acceptance-pending');a=parser.parse_args()
     output=a.output or ROOT/'artifacts/packages'/datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')
     output=output.resolve();output.mkdir(parents=True,exist_ok=False)
     for label,target in [('server','net8.0'),('plugin','net8.0-windows')]:
@@ -27,6 +27,11 @@ def main():
         dest=output/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,dest)
     shutil.copy2(ROOT/'client/plot_style.py',output/'client/plot_style.py')
     shutil.copy2(ROOT/'client/plot_batch.py',output/'client/plot_batch.py')
+    shutil.copy2(ROOT/'client/lisp_job.py',output/'client/lisp_job.py')
+    for name in ('first_run.py','pdf_compare.py'):
+        shutil.copy2(ROOT/'client'/name,output/'client'/name)
+    shutil.copy2(ROOT/'client/tool_signing.py',output/'client/tool_signing.py')
+    shutil.copy2(ROOT/'scripts/sign-foundation-artifacts.ps1',output/'support/sign-foundation-artifacts.ps1')
     (output/'docs').mkdir()
     for f in (ROOT/'docs').glob('*.md'):shutil.copy2(f,output/'docs'/f.name)
     # Runtime ZIP is not a source checkout. Link missing source/example assets
@@ -88,14 +93,17 @@ def main():
         put(output/'SIGNING.json',json.dumps(signing,ensure_ascii=False,indent=2)+'\n')
     plugin=output/'plugin/Bimwright.Dwg.Plugin.Acad26.dll'
     info=json.loads(subprocess.check_output(['dotnet',str(ROOT/'tools/assembly-info/bin/Release/net8.0/assembly-info.dll'),str(plugin)],text=True,encoding='utf-8'))
-    files={f.relative_to(output).as_posix():sha(f) for f in sorted(output.rglob('*')) if f.is_file()}
+    payload = [f for f in sorted(output.rglob('*'))
+               if f.is_file() and '__pycache__' not in f.relative_to(output).parts
+               and f.suffix.lower() not in {'.pyc', '.pyo'}]
+    files = {f.relative_to(output).as_posix(): sha(f) for f in payload}
     bundle=hashlib.sha256(json.dumps({k:v for k,v in files.items() if k.startswith('plugin/')},sort_keys=True,separators=(',',':')).encode()).hexdigest().upper()
-    manifest={'schema':'foundation-release-manifest-v1','version':a.version,'acceptance':'candidate-native-acceptance-pending','plugin_sha256':sha(plugin),'plugin_bundle_sha256':bundle,'plugin_mvid':info['mvid'],'files':files,'signing':signing,'limits':['recorded AutoCAD2026/.NET8 host only','2D WCS bounded writes; 3D WCS geometry reads where supported; raw drawing values; optional INSUNITS check; legacy metres mode retained','bounded operations; no arbitrary code','unknown writes never replayed','owned working copies only','dependency notices in licenses/']}
+    manifest={'schema':'foundation-release-manifest-v1','version':a.version,'acceptance':a.acceptance,'plugin_sha256':sha(plugin),'plugin_bundle_sha256':bundle,'plugin_mvid':info['mvid'],'files':files,'signing':signing,'limits':['recorded AutoCAD2026/.NET8 host only','2D WCS bounded writes; 3D WCS geometry reads where supported; raw drawing values; optional INSUNITS check; legacy metres mode retained','bounded operations; no arbitrary code','unknown writes never replayed','owned working copies only','dependency notices in licenses/']}
     put(output/'manifest.json',json.dumps(manifest,indent=2)+'\n')
-    archive=output.with_suffix('.zip')
+    archive=output.with_name(output.name+'.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(output.rglob('*')):
-            if f.is_file():z.write(f,'cad-agent-foundation-'+a.version+'/'+f.relative_to(output).as_posix())
+        for f in [*payload, output/'manifest.json']:
+            z.write(f,'cad-agent-foundation-'+a.version+'/'+f.relative_to(output).as_posix())
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None and len(z.namelist())==len(files)+1
         for name,digest in files.items():assert hashlib.sha256(z.read('cad-agent-foundation-'+a.version+'/'+name)).hexdigest().upper()==digest
