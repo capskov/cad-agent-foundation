@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" width="940" height="430" role="img" aria-label="Model table reused in two paper layouts">
+<rect width="940" height="430" fill="#f5f7f9"/>
+<g font-family="sans-serif" fill="#10293d">
+<text x="30" y="40" font-size="26" font-weight="bold">One model source, two paper layouts</text>
+<text x="30" y="70" font-size="14">Synthetic example · not an engineering drawing</text>
+<text x="30" y="122" font-size="16">Model space: source table</text>
+<text x="418" y="122" font-size="16">Locked viewports / title blocks</text>
+<text x="760" y="122" font-size="16">Index</text>
+</g>
+<rect x="30" y="141" width="231" height="208" rx="9" fill="white" stroke="#536878"/>
+<path d="M45 181h200m-200 28h200m-200 28h200m-200 28h200m-200 28h200m-200 28h200m-150-168v168m84-168v168" fill="none" stroke="#8296a4"/>
+<path d="M42 183h207v52H42zM42 239h207v81H42z" stroke="#007662" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M264 200h124m-124 67h124m254-67h94m-94 67h94" stroke="#007662" stroke-width="3" fill="none"/>
+<path d="M378 195l10 5-10 5m0 57l10 5-10 5m243-67l10 5-10 5m0 57l10 5-10 5" stroke="#007662" stroke-width="2" fill="none"/>
+<g stroke="#536878" fill="white"><rect x="403" y="163" width="227" height="67"/><rect x="403" y="237" width="227" height="67"/><rect x="747" y="163" width="164" height="141"/></g>
+<g font-family="sans-serif" fill="#10293d" font-size="15">
+<text x="422" y="190">A-01 · Sheet 1 of 2</text><text x="422" y="266">A-02 · Sheet 2 of 2</text>
+<text x="762" y="194">A-01  →  page 1</text><text x="762" y="264">A-02  →  page 2</text>
+<text x="30" y="395">Check: model content → layout tab → title block → index → paginated PDF</text></g></svg>

@@ -364,7 +364,43 @@ def companion_skill_guidance():
         'details':'docs/SKILL-COMPANIONS.zh-CN.md',
     }
 
+_DRAFTING_GUIDES = {
+    'studio': ('工作室默认规则：标注、图件与交付验收', 'docs/STUDIO-DRAWING-BASELINE.zh-CN.md'),
+    'civil': ('土建与结构出图', 'docs/CIVIL-DRAFTING-DEFAULTS.zh-CN.md'),
+    'annotation': ('标注与会话默认规则', 'docs/DEFAULT-ANNOTATION-AND-SESSION.zh-CN.md'),
+    'plot': ('打印样式与窗口 PDF', 'docs/PRINT-STYLES-AND-WINDOW-PDF.zh-CN.md'),
+}
+
+
+def drafting_guide(argv):
+    """Discover bundled guidance without opening a CAD workspace."""
+    parser = argparse.ArgumentParser(prog='foundation drafting-guide',
+        description='查阅内置出图规则，不启动 CAD，不需要外部 Skill。')
+    parser.add_argument('topic', nargs='?', choices=tuple(_DRAFTING_GUIDES),
+                        help='省略时列出索引；只加 --full 时显示工作室默认规则')
+    parser.add_argument('--full', action='store_true', help='显示内置文档正文')
+    args = parser.parse_args(argv)
+    topics = (args.topic,) if args.topic else ('studio',) if args.full else tuple(_DRAFTING_GUIDES)
+    if args.full:
+        _, rel = _DRAFTING_GUIDES[topics[0]]
+        try:
+            guide = (HOME / rel).read_text(encoding='utf-8-sig')
+        except FileNotFoundError:
+            parser.exit(1, f'内置文档缺失：{rel}；请检查安装包是否完整。\n')
+        print(guide.rstrip())
+        return 0
+    print('内置出图规则（任务明确要求优先，其次项目既有规则，再用通用默认）')
+    for topic in topics:
+        label, rel = _DRAFTING_GUIDES[topic]
+        state = '' if (HOME / rel).is_file() else ' [缺失，请检查安装包]'
+        print(f'{topic}: {label} [{rel}]{state}')
+    print('查正文：foundation.cmd drafting-guide <topic> --full')
+    return 0
+
+
 def main():
+    if sys.argv[1:2] == ['drafting-guide']:
+        return drafting_guide(sys.argv[2:])
     if sys.argv[1:2] == ['first-run']:
         import first_run
         return first_run.main(sys.argv[2:], r'C:\Program Files\Autodesk\AutoCAD 2026')
@@ -374,7 +410,7 @@ def main():
     if sys.argv[1:2] in (['run-lisp'], ['lisp-status']):
         import lisp_job
         return lisp_job.main(sys.argv[1:], r'C:\Program Files\Autodesk\AutoCAD 2026')
-    p=argparse.ArgumentParser(description='CAD foundation first release; all drawings are owned copies')
+    p=argparse.ArgumentParser(description='CAD foundation first release; all drawings are owned copies', epilog='Read bundled drawing rules: foundation.cmd drafting-guide [topic] [--full]')
     p.add_argument('action',choices=['install','start','start-review','startup-status','doctor','layers','read','query','query-batch','apply','save','stop','status','mcp','view','plot-style','plot-batch','sign-tool'])
     p.add_argument('--workspace',type=Path);p.add_argument('--cad',default=r'C:\Program Files\Autodesk\AutoCAD 2026')
     p.add_argument('--source');p.add_argument('--write',action='store_true');p.add_argument('--headless',action='store_true')

@@ -1,5 +1,8 @@
 # CAD Agent Foundation — AutoCAD MCP & CLI for AI Agents
 
+**Studio drafting defaults:** the built-in `foundation.cmd drafting-guide` entry works without CAD or third-party Skills. See the [studio rules and field closeout](docs/RELEASE-STUDIO-RULES-2026-12.1.zh-CN.md).
+
+
 In the development candidate, `foundation.cmd first-run` creates and reopens a sample DWG without touching project drawings. Optional `pdf-compare` outputs a plot overlay and per-location text differences. [First run and plot review](docs/FIRST-RUN-AND-PLOT-REVIEW.zh-CN.md).
 
 [v1.2.0-beta.3.33 runtime preview](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.33) · [Scope and release notes](docs/BETA333-CLOSEOUT.zh-CN.md). Earlier releases below are historical.

@@ -1,5 +1,8 @@
 # CAD Agent Foundation — AutoCAD MCP／CLI 智能体操作接口
 
+**工作室默认出图：** `foundation.cmd drafting-guide` 内置规则入口，无需启动 CAD 或安装外置 Skill。见[规则与实战收口](docs/RELEASE-STUDIO-RULES-2026-12.1.zh-CN.md)。
+
+
 候选版可用 `foundation.cmd first-run` 一条命令生成并验证样图。出图后可选用 `pdf-compare` 对照叠图和文字差异。[第一次跑通与出图复查](docs/FIRST-RUN-AND-PLOT-REVIEW.zh-CN.md)。
 
 [v1.2.0-beta.3.33 运行预览](https://github.com/capskov/cad-agent-foundation/releases/tag/v1.2.0-beta.3.33) · [本版范围与说明](docs/BETA333-CLOSEOUT.zh-CN.md)。下方为历史版本。

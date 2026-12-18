@@ -1,5 +1,10 @@
 # CAD Agent Foundation v1.2.0-beta.3
 
+## Studio rules closeout · 2026.12.1
+
+Source and guidance snapshot based on beta.3.33; not a new native binary. [Scope and usage](docs/RELEASE-STUDIO-RULES-2026-12.1.zh-CN.md).
+
+
 ## v1.2.0-beta.3.24 — reusable AutoCAD 2026 review sessions
 
 Start the plugin from a clean drawing, then open project DWGs read-only in the same AutoCAD process. Adds startup-state diagnostics, explicit read-only draw-path binding, batched queries, layer listing and nested geometry offsets. Fixes explicit-layout queries through the server and native queue. Native smoke testing covered two explicit-layout queries, 173 layers and geometry offset readback. The preceding beta.3.23 tests covered cross-drawing binding and verified LINE save. [Usage and scope](docs/REVIEW-BETA323.zh-CN.md).
